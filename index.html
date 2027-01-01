@@ -3,253 +3,346 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>アウトラインフォント vs ビットマップフォント（96×96ドット）</title>
+<title>アウトラインフォントとビットマップフォント（情報Ⅰ）</title>
 <style>
-  body {
-    font-family: "Segoe UI", sans-serif;
-    background: #fafafa;
-    text-align: center;
-  }
-  h2 {
-    margin-top: 10px;
-  }
-  #controlPanel {
-    margin: 10px;
-  }
-  input[type="text"] {
-    font-size: 1.2em;
-    width: 500px;
-    padding: 5px;
-  }
-  .canvas-container {
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 30px;
-    margin-top: 10px;
-  }
-  .canvas-block {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    border-radius: 10px;
-    padding: 10px;
-  }
-  .outline-block {
-    background: #e3f2fd;
-  }
-  .bitmap-block {
-    background: #fff3e0;
-  }
-  canvas {
-    border: 1px solid #ccc;
-    background: white;
-    cursor: grab;
-  }
-  label {
-    font-weight: bold;
-  }
-  .slider {
-    width: 300px;
-  }
-  .slider-label {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-  }
-  #resetBtn {
-    margin: 10px;
-    padding: 6px 16px;
-    font-size: 1em;
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f3f4f8; color: #222; line-height: 1.5; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #ddd; }
+  h1 { font-size: 1.15rem; margin: 0; }
+  h2 { font-size: 1rem; margin: 0 0 8px; }
+  button, select, input { font: inherit; }
+  button, select, input[type=text] { min-height: 38px; padding: 6px 12px; border: 1px solid #c3c7d1; border-radius: 6px; background: #fff; color: #222; }
+  button { cursor: pointer; }
+  button:hover { background: #eef4ff; }
+  button[aria-pressed=true] { background: #1463d8; border-color: #1463d8; color: #fff; }
+  input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: #1463d8; }
+  input[type=range] { flex: 1 1 160px; min-width: 0; height: 32px; accent-color: #1463d8; }
+  #text { width: 9em; font-size: 1.25rem; padding: 2px 10px; }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 12px; }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+  .controls label, #zoombar label { font-weight: bold; }
+  label.check { display: flex; align-items: center; gap: 6px; font-weight: normal !important; cursor: pointer; }
+
+  #stages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .outline { border-top: 4px solid #1463d8; }
+  .bitmap { border-top: 4px solid #d9730d; }
+  canvas { display: block; width: 100%; height: clamp(170px, 100vh - 436px, 620px); border: 1px solid #ccc; background: #fff; cursor: grab; touch-action: none; }
+  canvas.dragging { cursor: grabbing; }
+  .info { margin: 8px 0 0; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  #zoombar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  #zoom-label { min-width: 4.5em; text-align: right; font-size: 1.15rem; font-weight: bold; font-variant-numeric: tabular-nums; }
+
+  summary { font-weight: bold; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .95rem; }
+  th, td { border-bottom: 1px solid #e5e7ee; padding: 8px; text-align: left; vertical-align: top; }
+
+  @media (max-width: 600px) {
+    main { padding: 8px; }
+    #stages { gap: 8px; }
+    #stages .card { padding: 8px; }
+    #stages h2 { font-size: .85rem; }
+    canvas { height: 46vw; }
+    .info { font-size: .8rem; }
+    #zoombar label { flex: 1 0 100%; }
+    #zoombar input { flex-basis: 100px; }
+    #zoom-label { min-width: 3.5em; }
+    #fit { flex: 1 0 100%; }
   }
 </style>
 </head>
 <body>
-  <h2>アウトラインフォント vs ビットマップフォント（96×96ドット）</h2>
 
-  <div id="controlPanel">
-    <input id="textInput" type="text" placeholder="ひらがな・カタカナ・英文字">
-    <select id="fontSelect">
-      <option value="serif">Serif</option>
-      <option value="sans-serif">Sans-serif</option>
-      <option value="monospace">Monospace</option>
-      <option value="cursive">Cursive</option>
-    </select>
-    <button id="resetBtn">拡大率リセット</button>
-    <label><input type="checkbox" id="antialiasToggle" checked> アンチエイリアス表示ON</label>
+<header>
+  <h1>🔠 アウトラインフォントとビットマップフォント</h1>
+  <button id="reset">🔄 最初の状態に戻す</button>
+</header>
+
+<main>
+  <div class="card controls">
+    <div class="row">
+      <label for="text">文字</label>
+      <input type="text" id="text" value="あ" maxlength="10" autocomplete="off" spellcheck="false">
+      <span class="row" id="samples">
+        <button>あ</button><button>永</button><button>鬱</button><button>A</button>
+      </span>
+    </div>
+    <div class="row">
+      <label for="font">書体</label>
+      <select id="font">
+        <option value="serif">明朝体</option>
+        <option value="sans">ゴシック体</option>
+        <option value="mono">等幅</option>
+        <option value="hand">教科書体・手書き風</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="dots">ビットマップの細かさ</label>
+      <select id="dots">
+        <option value="16">16×16ドット</option>
+        <option value="24">24×24ドット</option>
+        <option value="32" selected>32×32ドット</option>
+        <option value="48">48×48ドット</option>
+        <option value="96">96×96ドット</option>
+      </select>
+    </div>
+    <div class="row" style="gap: 6px 20px">
+      <label class="check"><input type="checkbox" id="inside"> データの中身を見る</label>
+      <label class="check"><input type="checkbox" id="aa"> アンチエイリアス（ビットマップの縁を灰色でぼかす）</label>
+    </div>
   </div>
 
-  <div class="canvas-container">
-    <div class="canvas-block outline-block">
-      <h3>アウトラインフォント</h3>
-      <canvas id="outlineCanvas" width="600" height="600"></canvas>
-      <div class="slider-label">
-        <input id="outlineScale" type="range" class="slider" min="1" max="100" value="10">
-        <span id="outlineScaleValue">10</span>×
-      </div>
-    </div>
-
-    <div class="canvas-block bitmap-block">
-      <h3>ビットマップフォント（96×96ドット）</h3>
-      <canvas id="bitmapCanvas" width="600" height="600"></canvas>
-      <div class="slider-label">
-        <input id="bitmapScale" type="range" class="slider" min="1" max="100" value="10">
-        <span id="bitmapScaleValue">10</span>×
-      </div>
-    </div>
+  <div id="stages">
+    <section class="card outline">
+      <h2>アウトラインフォント</h2>
+      <canvas id="outline" role="img" aria-label="アウトラインフォントの表示"></canvas>
+      <p class="info" id="outline-info"></p>
+    </section>
+    <section class="card bitmap">
+      <h2>ビットマップフォント</h2>
+      <canvas id="bitmap" role="img" aria-label="ビットマップフォントの表示"></canvas>
+      <p class="info" id="bitmap-info"></p>
+    </section>
   </div>
+
+  <div class="card" id="zoombar">
+    <label for="zoom">拡大（左右共通）</label>
+    <button id="out" aria-label="縮小">−</button>
+    <input type="range" id="zoom" min="0" max="100" step="0.5">
+    <button id="in" aria-label="拡大">＋</button>
+    <span id="zoom-label"></span>
+    <button id="fit">全体を表示</button>
+  </div>
+
+  <details class="card">
+    <summary>まとめ：2つのフォントの違い</summary>
+    <table>
+      <thead><tr><th></th><th>アウトラインフォント</th><th>ビットマップフォント</th></tr></thead>
+      <tbody>
+        <tr><th>データの中身</th><td>文字の輪郭を表す点の座標と、それを結ぶ線や曲線の情報</td><td>ドット（点）ごとの、塗る・塗らないの情報</td></tr>
+        <tr><th>拡大すると</th><td>その大きさで輪郭を計算し直すので、なめらかなまま</td><td>ドットがそのまま大きくなるので、ギザギザ（ジャギー）が目立つ</td></tr>
+        <tr><th>表示の処理</th><td>輪郭を計算して塗りつぶすので、処理が多い</td><td>ドットを並べるだけなので、処理が少ない</td></tr>
+        <tr><th>主な用途</th><td>パソコンやスマートフォンの画面、印刷物</td><td>電光掲示板、レシート、小型機器の画面など</td></tr>
+      </tbody>
+    </table>
+  </details>
+</main>
 
 <script>
-const outlineCanvas = document.getElementById("outlineCanvas");
-const bitmapCanvas = document.getElementById("bitmapCanvas");
-const octx = outlineCanvas.getContext("2d");
-const bctx = bitmapCanvas.getContext("2d");
+const $ = (s) => document.querySelector(s);
+const outline = $('#outline'), bitmap = $('#bitmap');
+const FONTS = {
+  serif: '"Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Noto Serif CJK JP", serif',
+  sans: '"Hiragino Sans", "Yu Gothic", YuGothic, Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif',
+  mono: '"BIZ UDGothic", "MS Gothic", "Osaka-Mono", "Noto Sans Mono CJK JP", monospace',
+  hand: '"UD Digi Kyokasho N-R", "UD デジタル 教科書体 N-R", "Klee One", Klee, cursive',
+};
 
-let outlineScale = 10;
-let bitmapScale = 10;
-let antialias = true;
+// 座標の単位は「文字の枠の高さ＝1」。枠の中心を(0, 0)とし、左右の画面で同じ値を使う
+const BASE = 32;                    // 1倍のときの枠の高さ（画面上の画素）
+const MIN = 1, MAX = 100;           // 倍率の範囲
+const EM = 0.86, BASELINE = 0.29;   // 枠に対する文字の大きさと、中心からベースラインまでの距離
+const view = { x: 0, y: 0, zoom: 1, fitted: true };
+let glyph = null;                   // ビットマップのデータ { canvas, w, n, data }
+let queued = false;
 
-const outlineScaleSlider = document.getElementById("outlineScale");
-const bitmapScaleSlider = document.getElementById("bitmapScale");
-const outlineScaleValue = document.getElementById("outlineScaleValue");
-const bitmapScaleValue = document.getElementById("bitmapScaleValue");
-const textInput = document.getElementById("textInput");
-const fontSelect = document.getElementById("fontSelect");
+const text = () => $('#text').value.trim() || 'あ';
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-// ドラッグ用変数
-let draggingOutline = false, draggingBitmap = false;
-let outlineOffset = {x: 300, y: 300};
-let bitmapOffset = {x: 300, y: 300};
-let prevMouse = {x: 0, y: 0};
-
-// ビットマップ生成解像度
-const bitmapSize = 96;
-
-function drawOutline() {
-  const text = textInput.value || "あ";
-  const font = fontSelect.value;
-  octx.clearRect(0, 0, outlineCanvas.width, outlineCanvas.height);
-  octx.save();
-  octx.translate(outlineOffset.x, outlineOffset.y);
-  octx.scale(outlineScale, outlineScale);
-  octx.font = `${10}px ${font}`;
-  octx.textBaseline = "middle";
-  octx.textAlign = "center";
-  octx.fillText(text, 0, 0);
-  octx.restore();
+// 枠の中心を原点、枠の高さをscaleとして文字を描く
+function drawText(ctx, x, y, scale, stroke) {
+  const k = scale * EM / 100;
+  ctx.save();
+  ctx.translate(x, y + BASELINE * scale);
+  ctx.scale(k, k);
+  ctx.font = `100px ${FONTS[$('#font').value]}`;
+  ctx.textAlign = 'center';
+  if (stroke) { ctx.lineWidth = 2 / k; ctx.lineJoin = 'round'; ctx.strokeText(text(), 0, 0); }
+  else ctx.fillText(text(), 0, 0);
+  ctx.restore();
 }
 
-function drawBitmap() {
-  const text = textInput.value || "あ";
-  const font = fontSelect.value;
-  bctx.clearRect(0, 0, bitmapCanvas.width, bitmapCanvas.height);
+// ---------- ビットマップのデータを作る ----------
+function makeBitmap() {
+  const n = +$('#dots').value, aa = $('#aa').checked;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.font = `100px ${FONTS[$('#font').value]}`;
+  const width = ctx.measureText(text()).width / 100 * EM + (1 - EM);
+  const single = [...text()].length === 1 && width < 1.15;   // 1文字なら正方形の枠に収める
+  const w = single ? n : Math.max(n, Math.ceil(width * n));
+  canvas.width = w; canvas.height = n;
+  drawText(ctx, w / 2, n / 2, n, false);
+  const img = ctx.getImageData(0, 0, w, n);
+  const data = new Uint8Array(w * n);
+  for (let i = 0; i < data.length; i++) {
+    const a = img.data[i * 4 + 3];
+    data[i] = aa ? a : a >= 110 ? 1 : 0;
+    img.data[i * 4 + 3] = aa ? a : data[i] * 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  glyph = { canvas, w, n, data, aa };
+}
 
-  // 文字を96x96のオフスクリーンキャンバスに描画
-  const off = document.createElement("canvas");
-  off.width = off.height = bitmapSize;
-  const offCtx = off.getContext("2d");
-  offCtx.font = `${bitmapSize * 0.7}px ${font}`;
-  offCtx.textBaseline = "middle";
-  offCtx.textAlign = "center";
-  offCtx.fillText(text, bitmapSize / 2, bitmapSize / 2);
+// ---------- 描画 ----------
+function begin(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+  if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
 
-  // ピクセルデータ取得
-  const imgData = offCtx.getImageData(0, 0, bitmapSize, bitmapSize).data;
+function draw() {
+  queued = false;
+  const scale = BASE * view.zoom, inside = $('#inside').checked;
 
-  const scale = bitmapScale * 0.2; // ドット拡大倍率
-  const startX = bitmapOffset.x - (bitmapSize / 2) * scale;
-  const startY = bitmapOffset.y - (bitmapSize / 2) * scale;
+  const o = begin(outline);
+  const ox = o.W / 2 - view.x * scale, oy = o.H / 2 - view.y * scale;
+  if (inside) {
+    o.ctx.fillStyle = '#dce9fc'; drawText(o.ctx, ox, oy, scale, false);
+    o.ctx.strokeStyle = '#1463d8'; drawText(o.ctx, ox, oy, scale, true);
+  } else {
+    o.ctx.fillStyle = '#000'; drawText(o.ctx, ox, oy, scale, false);
+  }
 
-  for (let y = 0; y < bitmapSize; y++) {
-    for (let x = 0; x < bitmapSize; x++) {
-      const i = (y * bitmapSize + x) * 4;
-      const alpha = imgData[i + 3];
-      if (alpha > 128) {
-        bctx.fillStyle = "#000";
-        bctx.fillRect(startX + x * scale, startY + y * scale, scale, scale);
+  const { ctx, W, H } = begin(bitmap);
+  const { w, n, data, aa } = glyph;
+  const d = scale / n;              // 1ドットの表示サイズ
+  const left = W / 2 - view.x * scale - w * d / 2, top = H / 2 - view.y * scale - scale / 2;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(glyph.canvas, left, top, w * d, n * d);
+  const digits = inside && d >= (aa ? 20 : 10);
+  if (inside) {
+    const x0 = Math.max(0, Math.floor(-left / d)), x1 = Math.min(w, Math.ceil((W - left) / d));
+    const y0 = Math.max(0, Math.floor(-top / d)), y1 = Math.min(n, Math.ceil((H - top) / d));
+    if (d >= 4) {
+      ctx.strokeStyle = '#e0a060'; ctx.lineWidth = 0.5; ctx.beginPath();
+      for (let x = x0; x <= x1; x++) { ctx.moveTo(left + x * d, top + y0 * d); ctx.lineTo(left + x * d, top + y1 * d); }
+      for (let y = y0; y <= y1; y++) { ctx.moveTo(left + x0 * d, top + y * d); ctx.lineTo(left + x1 * d, top + y * d); }
+      ctx.stroke();
+    }
+    if (digits) {
+      ctx.font = `${Math.min(d * (aa ? 0.45 : 0.75), 28)}px ui-monospace, Consolas, monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        const v = data[y * w + x];
+        ctx.fillStyle = v > (aa ? 127 : 0) ? '#fff' : v ? '#000' : '#8a6a4a';
+        ctx.fillText(v, left + (x + 0.5) * d, top + (y + 0.5) * d);
       }
     }
   }
+
+  // 数値の表示
+  $('#zoom').value = Math.log(view.zoom / MIN) / Math.log(MAX / MIN) * 100;
+  $('#zoom-label').textContent = (view.zoom < 10 ? view.zoom.toFixed(1) : Math.round(view.zoom)) + '倍';
+  $('#outline-info').textContent = inside
+    ? '青い線が文字の輪郭です。この形の情報を記録し、内側を塗って表示します。'
+    : 'どの大きさでも、輪郭を計算し直して表示します。';
+  const bits = w * n * (aa ? 8 : 1), f = (v) => v.toLocaleString('ja-JP');
+  $('#bitmap-info').textContent = inside
+    ? (!digits ? 'もっと拡大すると、ドットごとの数値が見えます。'
+      : aa ? '0（白）〜255（黒）の濃さをドットごとに記録します。' : '1が塗るドット、0が塗らないドットです。')
+    : `${w}×${n}ドット × ${aa ? 8 : 1}ビット ＝ ${f(bits)}ビット ＝ ${f(bits / 8)}バイト（圧縮しない場合）`;
 }
 
-// 共通描画更新
-function render() {
-  octx.imageSmoothingEnabled = antialias;
-  bctx.imageSmoothingEnabled = antialias;
-  drawOutline();
-  drawBitmap();
+function redraw() { if (!queued) { queued = true; requestAnimationFrame(draw); } }
+
+// ---------- 表示位置と倍率 ----------
+function fit() {
+  const w = glyph.w / glyph.n;
+  view.x = view.y = 0;
+  view.zoom = clamp(Math.min(outline.clientWidth / w, outline.clientHeight) * 0.94 / BASE, MIN, MAX);
+  view.fitted = true;
+  redraw();
 }
 
-// スライダー操作
-outlineScaleSlider.addEventListener("input", e => {
-  outlineScale = Number(e.target.value);
-  outlineScaleValue.textContent = outlineScale;
-  render();
+function pan(dx, dy) {              // 画面上の移動量。文字の枠から離れすぎないようにする
+  const scale = BASE * view.zoom, half = glyph.w / glyph.n / 2;
+  view.x = clamp(view.x - dx / scale, -half, half);
+  view.y = clamp(view.y - dy / scale, -0.5, 0.5);
+  view.fitted = false;
+  redraw();
+}
+
+function zoomTo(zoom, px = 0, py = 0) {   // (px, py)は画面中央からの位置。そこを動かさずに拡大する
+  const before = BASE * view.zoom;
+  view.zoom = clamp(zoom, MIN, MAX);
+  const after = BASE * view.zoom;
+  view.x += px / before - px / after;
+  view.y += py / before - py / after;
+  pan(0, 0);
+}
+
+function update(refit) {
+  makeBitmap();
+  if (refit) fit(); else redraw();
+}
+
+// ---------- 操作 ----------
+$('#text').addEventListener('input', () => update(true));
+$('#text').addEventListener('focus', (e) => e.target.select());
+$('#text').addEventListener('blur', (e) => { e.target.value = text(); });
+$('#samples').addEventListener('click', (e) => {
+  if (e.target.tagName === 'BUTTON') { $('#text').value = e.target.textContent; update(true); }
 });
-bitmapScaleSlider.addEventListener("input", e => {
-  bitmapScale = Number(e.target.value);
-  bitmapScaleValue.textContent = bitmapScale;
-  render();
+$('#font').addEventListener('change', () => update(view.fitted));
+$('#dots').addEventListener('change', () => update(view.fitted));
+$('#aa').addEventListener('change', () => update(false));
+$('#inside').addEventListener('change', redraw);
+$('#zoom').addEventListener('input', (e) => zoomTo(MIN * (MAX / MIN) ** (e.target.value / 100)));
+$('#in').addEventListener('click', () => zoomTo(view.zoom * 1.5));
+$('#out').addEventListener('click', () => zoomTo(view.zoom / 1.5));
+$('#fit').addEventListener('click', fit);
+$('#reset').addEventListener('click', () => {
+  $('#text').value = 'あ';
+  $('#font').value = 'serif';
+  $('#dots').value = '32';
+  $('#aa').checked = $('#inside').checked = false;
+  update(true);
 });
 
-// 拡大率リセット
-document.getElementById("resetBtn").addEventListener("click", () => {
-  outlineScale = bitmapScale = 10;
-  outlineScaleSlider.value = bitmapScaleSlider.value = 10;
-  outlineScaleValue.textContent = bitmapScaleValue.textContent = 10;
-  render();
-});
+for (const canvas of [outline, bitmap]) {
+  const pointers = new Map();
+  const center = (x, y) => {
+    const r = canvas.getBoundingClientRect();
+    return [x - r.left - r.width / 2, y - r.top - r.height / 2];
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    canvas.classList.add('dragging');
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const p = pointers.get(e.pointerId);
+    if (!p) return;
+    const now = { x: e.clientX, y: e.clientY };
+    const other = [...pointers].find(([id]) => id !== e.pointerId)?.[1];
+    if (other) {                    // 2本指：拡大・縮小しながら移動
+      const dist = (a) => Math.hypot(a.x - other.x, a.y - other.y) || 1;
+      pan((now.x - p.x) / 2, (now.y - p.y) / 2);
+      zoomTo(view.zoom * dist(now) / dist(p), ...center((now.x + other.x) / 2, (now.y + other.y) / 2));
+    } else pan(now.x - p.x, now.y - p.y);
+    pointers.set(e.pointerId, now);
+  });
+  const end = (e) => { pointers.delete(e.pointerId); if (!pointers.size) canvas.classList.remove('dragging'); };
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const dy = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
+    zoomTo(view.zoom * Math.exp(-clamp(dy, -200, 200) * 0.002), ...center(e.clientX, e.clientY));
+  }, { passive: false });
+}
 
-// 入力・フォント変更
-textInput.addEventListener("input", render);
-fontSelect.addEventListener("change", render);
-
-// アンチエイリアス切替
-document.getElementById("antialiasToggle").addEventListener("change", e => {
-  antialias = e.target.checked;
-  render();
-});
-
-// マウス操作（アウトライン）
-outlineCanvas.addEventListener("mousedown", e => {
-  draggingOutline = true;
-  prevMouse = {x: e.offsetX, y: e.offsetY};
-  outlineCanvas.style.cursor = "grabbing";
-});
-outlineCanvas.addEventListener("mouseup", () => {
-  draggingOutline = false;
-  outlineCanvas.style.cursor = "grab";
-});
-outlineCanvas.addEventListener("mousemove", e => {
-  if (draggingOutline) {
-    outlineOffset.x += e.offsetX - prevMouse.x;
-    outlineOffset.y += e.offsetY - prevMouse.y;
-    prevMouse = {x: e.offsetX, y: e.offsetY};
-    render();
-  }
-});
-
-// マウス操作（ビットマップ）
-bitmapCanvas.addEventListener("mousedown", e => {
-  draggingBitmap = true;
-  prevMouse = {x: e.offsetX, y: e.offsetY};
-  bitmapCanvas.style.cursor = "grabbing";
-});
-bitmapCanvas.addEventListener("mouseup", () => {
-  draggingBitmap = false;
-  bitmapCanvas.style.cursor = "grab";
-});
-bitmapCanvas.addEventListener("mousemove", e => {
-  if (draggingBitmap) {
-    bitmapOffset.x += e.offsetX - prevMouse.x;
-    bitmapOffset.y += e.offsetY - prevMouse.y;
-    prevMouse = {x: e.offsetX, y: e.offsetY};
-    render();
-  }
-});
-
-render();
+makeBitmap();
+fit();
+new ResizeObserver(() => { if (view.fitted) fit(); else redraw(); }).observe(outline);
 </script>
 </body>
 </html>
